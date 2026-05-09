@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard de Rentabilidad — SuperStore</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <!-- DataTables -->
+  <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet"/>
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <!-- Custom CSS -->
+  <link href="{{ url_for('static', filename='css/styles.css') }}" rel="stylesheet"/>
+</head>
+<body>
+
+<!-- ── NAVBAR ─────────────────────────────────────────────────────────── -->
+<nav class="navbar navbar-dark px-4 py-2">
+  <span class="navbar-brand fw-bold fs-6">
+    <i class="bi bi-graph-down-arrow me-2 text-danger"></i>
+    SuperStore · Dashboard de Rentabilidad
+  </span>
+  <span class="badge bg-danger-subtle text-danger-emphasis px-3 py-2 rounded-pill">
+    <i class="bi bi-circle-fill me-1" style="font-size:.5rem;vertical-align:middle;"></i>LIVE
+  </span>
+</nav>
+
+<!-- ── FILTROS ────────────────────────────────────────────────────────── -->
+<div class="container-fluid px-4 mt-2">
+  <div class="filter-card p-2 mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-md-6 col-lg-3">
+        <label class="form-label filter-label">Región</label>
+        <select id="sel-region" class="form-select form-select-sm">
+          <option value="">Todas las regiones</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <label class="form-label filter-label">Categoría</label>
+        <select id="sel-category" class="form-select form-select-sm">
+          <option value="">Todas las categorías</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <label class="form-label filter-label">Subcategoría</label>
+        <select id="sel-subcategory" class="form-select form-select-sm">
+          <option value="">Todas las subcategorías</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <label class="form-label filter-label">
+          Rango de descuento:
+          <span id="discount-label" class="text-danger fw-semibold">0% – 100%</span>
+        </label>
+        <div class="d-flex gap-2 align-items-center">
+          <input type="range" id="discount-min" class="form-range" min="0" max="100" value="0" step="5"/>
+          <input type="range" id="discount-max" class="form-range" min="0" max="100" value="100" step="5"/>
+        </div>
+      </div>
+      <div class="col-12 col-lg-auto ms-lg-auto">
+        <button id="btn-apply" class="btn btn-danger btn-sm px-4">
+          <i class="bi bi-funnel-fill me-1"></i> Aplicar filtros
+        </button>
+        <button id="btn-reset" class="btn btn-outline-secondary btn-sm px-3 ms-2">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── KPIs ──────────────────────────────────────────────────────────── -->
+  <div class="row g-2 mb-3">
+    <div class="col-6 col-lg-3">
+      <div class="kpi-card kpi-profit h-100 p-3">
+        <div class="kpi-icon mb-1"><i class="bi bi-graph-up-arrow"></i></div>
+        <div class="kpi-value" id="kpi-profit">—</div>
+        <div class="kpi-label">Ganancia Total</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="kpi-card kpi-loss h-100 p-3">
+        <div class="kpi-icon mb-1"><i class="bi bi-graph-down-arrow"></i></div>
+        <div class="kpi-value" id="kpi-loss">—</div>
+        <div class="kpi-label">Pérdida Total</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="kpi-card kpi-products h-100 p-3">
+        <div class="kpi-icon mb-1"><i class="bi bi-box-seam"></i></div>
+        <div class="kpi-value" id="kpi-products">—</div>
+        <div class="kpi-label">Productos con Pérdida</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="kpi-card kpi-discount h-100 p-3">
+        <div class="kpi-icon mb-1"><i class="bi bi-percent"></i></div>
+        <div class="kpi-value" id="kpi-discount">—</div>
+        <div class="kpi-label">Descuento Promedio</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CHARTS ROW 1 ──────────────────────────────────────────────────── -->
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-lg-6">
+      <div class="chart-card p-3 h-100">
+        <h6 class="chart-title"><i class="bi bi-bar-chart-fill me-2 text-success"></i>Ganancia por Categoría</h6>
+        <canvas id="chart-category" height="160"></canvas>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6">
+      <div class="chart-card p-3 h-100">
+        <h6 class="chart-title"><i class="bi bi-geo-alt-fill me-2 text-danger"></i>Pérdidas por Región</h6>
+        <canvas id="chart-region" height="160"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CHARTS ROW 2 ──────────────────────────────────────────────────── -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-lg-6">
+      <div class="chart-card p-3 h-100">
+        <h6 class="chart-title"><i class="bi bi-tags-fill me-2 text-warning"></i>Descuento Promedio por Subcategoría</h6>
+        <canvas id="chart-discount" height="180"></canvas>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6">
+      <div class="chart-card p-3 h-100">
+        <h6 class="chart-title"><i class="bi bi-trophy-fill me-2 text-danger"></i>Top 10 Productos con Mayor Pérdida</h6>
+        <canvas id="chart-top-loss" height="180"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── DATATABLE ─────────────────────────────────────────────────────── -->
+  <div class="chart-card p-3 mb-5">
+    <h6 class="chart-title mb-3">
+      <i class="bi bi-table me-2 text-danger"></i>Tabla de Productos con Pérdida
+    </h6>
+    <div class="table-responsive">
+      <table id="loss-table" class="table table-sm table-hover align-middle" style="width:100%">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Categoría</th>
+            <th>Subcategoría</th>
+            <th>Región</th>
+            <th>Ventas ($)</th>
+            <th>Descuento (%)</th>
+            <th>Ganancia ($)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div><!-- /container-fluid -->
+
+<!-- Scripts -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
